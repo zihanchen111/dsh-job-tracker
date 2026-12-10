@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "求职进度挂件",
+    "description": "在 DSH 中启动并管理求职进度桌面挂件：本地记录、状态时间线、可选同步与只读展示。",
+    "detail": "docs/DETAIL.md"
+  }
+}

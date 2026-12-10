@@ -1,0 +1,60 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.pytest-data/
+*.egg-info/
+
+# 构建产物
+dist/
+build/_work/
+build/_work*/
+build/build/
+*.spec.bak
+
+# 运行数据（绝不提交）
+data/
+*.db
+*.db-wal
+*.db-shm
+*.xlsx
+!templates/*.xlsx
+*.log
+backup/
+shots/real*.png
+
+# 本地测试
+.smoke-data/
+.pack-*/
+.unzip-smoke/
+.dsh-test/
+tools-bin/
+
+# 插件
+plugin/node_modules/
+plugin/*.tgz
+plugin/package-lock.json
+
+# 系统
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 常见敏感/临时文件
+.env*
+*.pem
+*.key
+*.p12
+id_rsa*
+credentials*
+secrets*
+*.token
+*.db-journal
+*.sqlite
+logs/
+shots/*
+!shots/.gitkeep
+*.zip
+*.csv
+*.xls

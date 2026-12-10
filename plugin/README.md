@@ -1,0 +1,47 @@
+# 求职进度挂件
+
+在 DSH 中安装本插件后，可以获得一个独立的桌面求职进度挂件。
+
+## 功能
+
+- 在挂件里新增、编辑、删除投递记录，不需要 Excel。
+- 固定状态 + 自定义状态（六面、HR 面、Offer 审批中等）。
+- 投递日期、最新流程更新时间、长时等待标签。
+- 状态配色、进度统计、筛选与搜索。
+- 官方招聘链接缓存、可选联网检索。
+- 可选同步：WebDAV；可选只读展示模式。
+
+## 使用
+
+1. 安装插件后，DSH 会在启动时自动启动挂件（可在插件配置里关闭 `autoStart`）。
+2. 首次启动会下载并校验桌面运行组件；离线环境请在插件配置里填写 `runtimePath`。
+3. 数据保存在 `%LOCALAPPDATA%\JobTracker`，插件升级、禁用或卸载都不会删除它。
+4. 关闭 DSH 后挂件继续运行；再次打开 DSH 不会重复启动实例。
+
+## 配置
+
+| 字段 | 默认 | 说明 |
+|---|---|---|
+| `runtimePath` | 空 | 已解压的 `JobTracker.exe` 路径；为空时自动下载 |
+| `dataDir` | 空 | 数据目录；为空时使用 `%LOCALAPPDATA%\JobTracker` |
+| `autoStart` | `true` | DSH 启动时自动启动挂件 |
+| `stopWithDsh` | `false` | DSH 退出时停止由插件启动的挂件 |
+| `autoDownload` | `true` | 缺少运行组件时自动下载 |
+| `updateChannel` | `stable` | 更新通道 |
+| `runtimeVersion` | 空 | 固定运行组件版本 |
+| `downloadMirror` | 空 | 下载镜像地址（https） |
+
+## 数据与隐私
+
+- 基础功能完全离线，不需要账号、模型 Key 或网盘。
+- 同步与 AI 增强默认关闭，开启后由桌面程序自行处理凭据（Windows DPAPI 加密）。
+- 本插件只负责安装、启动、停止和状态查询，不读取求职记录内容。
+
+## 支持范围
+
+- Windows 10 1809+ / Windows 11 x64。
+- DSH Desktop 0.2.1 及以上（`engines.dsh` 约束）。
+
+## 许可
+
+MIT。详见仓库根目录的 `LICENSE` 与 `PRIVACY.md`。

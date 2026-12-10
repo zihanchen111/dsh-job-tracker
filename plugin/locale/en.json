@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Job tracker widget",
+    "description": "Launch and manage the JobTracker desktop widget from DSH: local records, status timeline, optional sync and read-only sharing.",
+    "detail": "docs/DETAIL.md"
+  }
+}
