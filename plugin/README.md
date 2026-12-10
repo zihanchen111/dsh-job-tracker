@@ -27,7 +27,6 @@
 | `autoStart` | `true` | DSH 启动时自动启动挂件 |
 | `stopWithDsh` | `false` | DSH 退出时停止由插件启动的挂件 |
 | `autoDownload` | `true` | 缺少运行组件时自动下载 |
-| `updateChannel` | `stable` | 更新通道 |
 | `runtimeVersion` | 空 | 固定运行组件版本 |
 | `downloadMirror` | 空 | 下载镜像地址（https） |
 
