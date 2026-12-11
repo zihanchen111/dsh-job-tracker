@@ -41,6 +41,20 @@ function createLogger(config) {
   }
 }
 
+import { CONFIG_FIELDS, publicConfig, sanitizeConfig } from './lib/config.js'
+
+async function readJsonBody(req, limit = 64 * 1024) {
+  let total = 0
+  const chunks = []
+  for await (const chunk of req) {
+    total += chunk.length
+    if (total > limit) throw new Error('请求体过大')
+    chunks.push(chunk)
+  }
+  if (!chunks.length) return {}
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+}
+
 function sendJson(res, status, body) {
   const payload = JSON.stringify(body)
   res.statusCode = status
@@ -165,6 +179,24 @@ export function apply(ctx, config) {
           sendJson(res, 200, { ok: true, dataDir: controller.dataDir })
         } catch (error) {
           sendJson(res, 500, { ok: false, error: String(error) })
+        }
+      }],
+      ['/plugins/job-tracker/config', 'GET', async (_req, res) => {
+        sendJson(res, 200, { ok: true, config: publicConfig(config) })
+      }],
+      ['/plugins/job-tracker/config', 'POST', async (req, res) => {
+        try {
+          const editor = hostCtx.get('configEditor') || ctx.get('configEditor')
+          const entry = (ctx.fiber && ctx.fiber.entry) || (hostCtx.fiber && hostCtx.fiber.entry)
+          if (!editor || !entry) {
+            return sendJson(res, 503, { ok: false, error: '当前 profile 不支持保存插件配置' })
+          }
+          const body = await readJsonBody(req)
+          const patch = sanitizeConfig(body.config || body)
+          await editor.edit(entry, (current) => ({ ...current, ...patch }))
+          sendJson(res, 200, { ok: true, saved: true, restart: true })
+        } catch (error) {
+          sendJson(res, 400, { ok: false, error: String(error && error.message ? error.message : error) })
         }
       }],
     ]

@@ -24,6 +24,17 @@ window.__ModuleLoader__.load({
         hint: '关闭 DSH 后挂件仍可独立运行；插件卸载不会删除数据。',
         configHint: '首次启动会下载并校验运行组件；离线环境可在插件配置里填写 runtimePath。',
         error: '读取状态失败',
+        configTitle: '插件配置',
+        configHint: '这些配置只影响启动与运行组件；求职数据设置请在桌面挂件里修改。',
+        runtimePath: '运行组件路径（可选，填了就不下载）',
+        dataDir: '数据目录（留空使用默认位置）',
+        runtimeVersion: '固定运行组件版本（留空跟随最新）',
+        downloadMirror: '下载镜像（https，可留空）',
+        autoStart: 'DSH 启动时自动启动挂件',
+        autoDownload: '缺少运行组件时自动下载',
+        stopWithDsh: 'DSH 退出时停止由插件启动的挂件',
+        save: '保存配置',
+        saved: '已保存，插件正在重载。',
       },
       en: {
         tab: 'Job tracker',
@@ -43,6 +54,17 @@ window.__ModuleLoader__.load({
         hint: 'The widget keeps running after DSH closes; uninstalling the plugin does not delete data.',
         configHint: 'The runtime is downloaded and verified on first launch. Offline: set runtimePath in the plugin config.',
         error: 'Could not read status',
+        configTitle: 'Plugin configuration',
+        configHint: 'These settings affect launching and the runtime only; job data lives in the desktop widget.',
+        runtimePath: 'Runtime path (optional; skips download)',
+        dataDir: 'Data folder (leave empty for default)',
+        runtimeVersion: 'Pin runtime version (empty follows latest)',
+        downloadMirror: 'Download mirror (https, optional)',
+        autoStart: 'Start the widget when DSH starts',
+        autoDownload: 'Download the runtime when missing',
+        stopWithDsh: 'Stop the widget started by this plugin when DSH quits',
+        save: 'Save configuration',
+        saved: 'Saved. The plugin is reloading.',
       },
     }
 
@@ -85,18 +107,31 @@ window.__ModuleLoader__.load({
       },
       hint: { fontSize: '12px', opacity: 0.65, lineHeight: 1.5, margin: 0 },
       error: { fontSize: '12px', color: 'var(--dsw-alias-text-danger, #c0392b)', margin: 0 },
+      field: { display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '13px' },
+      input: {
+        border: '1px solid var(--dsw-alias-border-secondary, #d8dde3)',
+        borderRadius: '8px',
+        padding: '6px 10px',
+        background: 'var(--dsw-alias-bg-layer-2, #fff)',
+        color: 'inherit',
+        fontSize: '13px',
+      },
+      toggle: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px' },
     }
 
-    async function api(path, method) {
-      const response = await fetch(path, {
-        method: method || 'GET',
-        headers: method === 'POST' ? { 'x-job-tracker-action': '1' } : {},
-      })
-      const body = await response.json()
-      if (!response.ok || body.ok === false) {
-        throw new Error((body && body.error) || `HTTP ${response.status}`)
+    async function api(path, method, body) {
+      const headers = method === 'POST' ? { 'x-job-tracker-action': '1' } : {}
+      const options = { method: method || 'GET', headers }
+      if (method === 'POST' && body !== undefined) {
+        headers['content-type'] = 'application/json'
+        options.body = JSON.stringify(body)
       }
-      return body
+      const response = await fetch(path, options)
+      const payload = await response.json()
+      if (!response.ok || payload.ok === false) {
+        throw new Error((payload && payload.error) || `HTTP ${response.status}`)
+      }
+      return payload
     }
 
     function Panel(props) {
@@ -177,6 +212,74 @@ window.__ModuleLoader__.load({
         h('p', { style: styles.hint }, t('configHint')))
     }
 
+    function ConfigForm(props) {
+      const t = props.t
+      const [config, setConfig] = React.useState(null)
+      const [message, setMessage] = React.useState('')
+      const [saving, setSaving] = React.useState(false)
+
+      React.useEffect(() => {
+        api('/plugins/job-tracker/config')
+          .then((body) => setConfig(body.config))
+          .catch((cause) => setMessage(String(cause.message || cause)))
+      }, [])
+
+      const update = (key, value) => setConfig((current) => ({ ...current, [key]: value }))
+
+      const save = async () => {
+        setSaving(true)
+        setMessage('')
+        try {
+          await api('/plugins/job-tracker/config', 'POST', { config })
+          setMessage(t('saved'))
+        } catch (cause) {
+          setMessage(`${t('failed')}: ${String(cause.message || cause)}`)
+        } finally {
+          setSaving(false)
+        }
+      }
+
+      if (!config) {
+        return h('div', { style: styles.root },
+          h('h3', { style: styles.title }, t('configTitle')),
+          h('p', { style: styles.hint }, message || t('busy')))
+      }
+
+      const textField = (key, label) => h('label', { style: styles.field },
+        h('span', { style: styles.key }, label),
+        h('input', {
+          style: styles.input,
+          value: config[key] || '',
+          onChange: (event) => update(key, event.target.value),
+        }))
+
+      const toggle = (key, label) => h('label', { style: styles.toggle },
+        h('input', {
+          type: 'checkbox',
+          checked: Boolean(config[key]),
+          onChange: (event) => update(key, event.target.checked),
+        }),
+        h('span', null, label))
+
+      return h('div', { style: styles.root },
+        h('h3', { style: styles.title }, t('configTitle')),
+        h('p', { style: styles.subtitle }, t('configHint')),
+        textField('runtimePath', t('runtimePath')),
+        textField('dataDir', t('dataDir')),
+        textField('runtimeVersion', t('runtimeVersion')),
+        textField('downloadMirror', t('downloadMirror')),
+        toggle('autoStart', t('autoStart')),
+        toggle('autoDownload', t('autoDownload')),
+        toggle('stopWithDsh', t('stopWithDsh')),
+        h('div', { style: styles.buttons },
+          h('button', {
+            style: { ...styles.button, ...styles.primary },
+            disabled: saving,
+            onClick: save,
+          }, saving ? t('busy') : t('save'))),
+        message ? h('p', { style: styles.hint }, message) : null)
+    }
+
     return {
       inject: ['slots', 'locale'],
       apply(ctx) {
@@ -189,6 +292,11 @@ window.__ModuleLoader__.load({
           label: () => t('tab'),
           locale: NS,
         }, () => h(Panel, { t })))
+        ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
+          name: 'plugins.bundle.config',
+          key: 'dsh-job-tracker',
+          locale: NS,
+        }, () => h(ConfigForm, { t })))
       },
     }
   },

@@ -1,6 +1,6 @@
 {
   "name": "dsh-job-tracker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Launch and manage the JobTracker desktop widget from DSH.",
   "type": "module",
   "main": "index.js",
@@ -48,5 +48,17 @@
       ]
     }
   },
-  "license": "MIT"
+  "license": "MIT",
+  "author": "JobTracker contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zihanchen111/dsh-job-tracker.git"
+  },
+  "homepage": "https://github.com/zihanchen111/dsh-job-tracker#readme",
+  "bugs": {
+    "url": "https://github.com/zihanchen111/dsh-job-tracker/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

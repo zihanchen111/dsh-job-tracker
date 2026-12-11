@@ -18,9 +18,11 @@
 
 要求：Windows 10 1809+ / Windows 11 x64，DSH Desktop 0.2.1+。
 
-1. 打开 DSH → **设置 → 插件**；
-2. 选择本地 `plugin/` 目录或 `.tgz` 包安装（npm/插件市场发布后也可从市场安装）；
+1. 打开 DSH → 左侧栏 **插件**；
+2. 从 **发现** 搜索「求职进度」（市场收录后），或选择本地 `plugin/` 目录 / `.tgz` 包安装；
 3. 安装后插件会自动启动挂件；首次启动会下载并校验桌面运行组件。
+
+> 市场条目尚未发布时，只能使用本地目录/tgz 安装；发布步骤见 [docs/PUBLISH.md](docs/PUBLISH.md)。
 
 > DSH Desktop 的 profile 由 App 管理，**不要**使用 `dsh plugin --profile desktop add`。
 
