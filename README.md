@@ -16,13 +16,16 @@
 
 ### 作为 DSH 插件（推荐）
 
-要求：Windows 10 1809+ / Windows 11 x64，DSH Desktop 0.2.1+。
+要求：Windows 10 1809+ / Windows 11 x64，DSH Desktop 0.2.2-rc.3+。
 
 1. 打开 DSH → 左侧栏 **插件**；
 2. 从 **发现** 搜索「求职进度」（市场收录后），或选择本地 `plugin/` 目录 / `.tgz` 包安装；
-3. 安装后插件会自动启动挂件；首次启动会下载并校验桌面运行组件。
+3. 插件会安装并校验桌面运行组件，并在桌面创建「求职进度」快捷方式（优先 .lnk，失败时回退 .cmd）；双击它启动挂件。
+4. 数据保存在 `%LOCALAPPDATA%\JobTracker`，不随插件升级丢失。
 
 > 市场条目尚未发布时，只能使用本地目录/tgz 安装；发布步骤见 [docs/PUBLISH.md](docs/PUBLISH.md)。
+>
+> DSH 的 workspace-write 沙箱会限制插件直接拉起桌面程序；因此推荐双击桌面快捷方式启动，程序会在沙箱外写入用户数据目录。
 
 > DSH Desktop 的 profile 由 App 管理，**不要**使用 `dsh plugin --profile desktop add`。
 

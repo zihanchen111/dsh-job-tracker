@@ -1,6 +1,6 @@
 export const CONFIG_FIELDS = [
   'runtimePath', 'dataDir', 'autoStart', 'stopWithDsh', 'autoDownload',
-  'runtimeVersion', 'downloadMirror', 'logLevel',
+  'createShortcut', 'runtimeVersion', 'downloadMirror', 'logLevel',
 ]
 
 export function publicConfig(config) {
@@ -15,7 +15,7 @@ export function sanitizeConfig(input) {
   for (const key of CONFIG_FIELDS) {
     if (!(key in input)) continue
     const value = input[key]
-    if (key === 'autoStart' || key === 'stopWithDsh' || key === 'autoDownload') {
+    if (key === 'autoStart' || key === 'stopWithDsh' || key === 'autoDownload' || key === 'createShortcut') {
       if (typeof value !== 'boolean') throw new Error(`${key} 必须是布尔值`)
       patch[key] = value
     } else {

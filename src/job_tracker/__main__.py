@@ -9,6 +9,7 @@ import os
 import subprocess
 import sys
 from datetime import datetime
+from typing import Optional
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
@@ -55,17 +56,39 @@ def setup_logging() -> None:
         logging.getLogger(__name__).warning(config.data_dir_note())
 
 
+def _write_crash_log(detail: str) -> Optional[Path]:
+    """崩溃日志写到数据目录或 exe 目录；绝不再依赖 tempfile。"""
+    candidates = []
+    try:
+        candidates.append(config.app_data_dir() / "logs")
+    except Exception:  # noqa: BLE001
+        pass
+    if getattr(sys, "frozen", False):
+        candidates.append(Path(sys.executable).resolve().parent / "logs")
+    candidates.append(Path.cwd())
+    for base in candidates:
+        try:
+            base.mkdir(parents=True, exist_ok=True)
+            target = base / "startup-crash.log"
+            target.write_text(detail, encoding="utf-8")
+            return target
+        except OSError:
+            continue
+    return None
+
+
 def report_fatal(exc: BaseException) -> None:
     """启动失败时给出人话提示，而不是把 traceback 甩给用户。"""
-    import tempfile
     import traceback
 
     detail = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
-    log_path = Path(tempfile.gettempdir()) / "JobTracker-crash.log"
-    try:
-        log_path.write_text(detail, encoding="utf-8")
-    except OSError:
-        log_path = None
+    detail += "\n\n环境：\nTEMP=%r\nTMP=%r\ncwd=%r\nexe=%r\n" % (
+        os.environ.get("TEMP"),
+        os.environ.get("TMP"),
+        os.getcwd(),
+        sys.executable,
+    )
+    log_path = _write_crash_log(detail)
 
     message = (
         "程序启动时遇到问题：\n\n%s\n\n%s"

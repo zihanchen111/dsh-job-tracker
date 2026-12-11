@@ -13,10 +13,11 @@
 
 ## 使用
 
-1. 安装插件后，DSH 会在启动时自动启动挂件（可在插件配置里关闭 `autoStart`）。
+1. 安装插件后，请在插件面板点「创建桌面快捷方式」，双击桌面「求职进度」启动挂件（沙箱下不保证自动启动）。
 2. 首次启动会下载并校验桌面运行组件；离线环境请在插件配置里填写 `runtimePath`。
 3. 数据保存在 `%LOCALAPPDATA%\JobTracker`，插件升级、禁用或卸载都不会删除它。
 4. 关闭 DSH 后挂件继续运行；再次打开 DSH 不会重复启动实例。
+5. 桌面快捷方式优先创建 .lnk（带程序图标），PowerShell 不可用时回退 .cmd。
 
 ## 配置
 
@@ -26,7 +27,8 @@
 |---|---|---|
 | `runtimePath` | 空 | 已解压的 `JobTracker.exe` 路径；为空时自动下载 |
 | `dataDir` | 空 | 数据目录；为空时使用 `%LOCALAPPDATA%\JobTracker` |
-| `autoStart` | `true` | DSH 启动时自动启动挂件 |
+| `autoStart` | `false` | DSH 启动时尝试自动启动（沙箱下可能失败） |
+| `createShortcut` | `true` | 在桌面创建「求职进度」快捷方式 |
 | `stopWithDsh` | `false` | DSH 退出时停止由插件启动的挂件 |
 | `autoDownload` | `true` | 缺少运行组件时自动下载 |
 | `runtimeVersion` | 空 | 固定运行组件版本 |
@@ -41,7 +43,7 @@
 ## 支持范围
 
 - Windows 10 1809+ / Windows 11 x64。
-- DSH Desktop 0.2.1 及以上（`engines.dsh` 约束）。
+- DSH Desktop 0.2.2-rc.3 及以上（`engines.dsh` 约束）。
 
 ## 许可
 

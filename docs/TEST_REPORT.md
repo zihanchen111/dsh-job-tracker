@@ -1,8 +1,8 @@
 # V3.0 测试报告（公开版）
 
-- 日期：2026-12-10
+- 日期：2026-12-11
 - 环境：Windows 11（10.0.26100）x64 · Python 3.8.5 · PySide6 6.5.3 · PyInstaller 6.11.1 · Node.js 24
-- 产物：`dist\JobTracker-3.0.0-win64.zip`（43,782,540 字节，SHA-256 `2bcd0ebd1eac7360cb9c1bbf987247b848bfe8e05720fa4b82cca77e4bac2d16`）
+- 产物：`dist\JobTracker-3.0.0-win64.zip`（43,782,915 字节，SHA-256 `a0a741fc1cf5059532b4550710ba7b315aaaf5f66cce833d699f23d93419f941`）
 
 ## 1. 自动化测试
 
@@ -19,7 +19,8 @@ pytest -q
 node plugin/test/manifest.test.js   # 5 passed
 node plugin/test/paths.test.js      # 4 passed
 node plugin/test/http.test.js       # 5 passed
-14 passed
+node plugin/test/config.test.js     # 5 passed
+19 passed
 ```
 
 覆盖：版本选择、固定版本、未知版本、SHA-256、清单校验、数据目录解析、状态路径、Origin 精确校验。

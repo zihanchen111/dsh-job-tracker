@@ -15,9 +15,10 @@ window.__ModuleLoader__.load({
         missing: '运行组件未安装',
         version: '版本',
         dataDir: '数据目录',
-        start: '启动挂件',
+        start: '尝试启动',
         stop: '停止',
         openData: '打开数据目录',
+        shortcut: '创建桌面快捷方式',
         refresh: '刷新',
         busy: '处理中…',
         failed: '操作失败',
@@ -30,8 +31,9 @@ window.__ModuleLoader__.load({
         dataDir: '数据目录（留空使用默认位置）',
         runtimeVersion: '固定运行组件版本（留空跟随最新）',
         downloadMirror: '下载镜像（https，可留空）',
-        autoStart: 'DSH 启动时自动启动挂件',
+        autoStart: 'DSH 启动时尝试自动启动（沙箱环境下可能失败）',
         autoDownload: '缺少运行组件时自动下载',
+        createShortcut: '在桌面创建启动快捷方式（推荐）',
         stopWithDsh: 'DSH 退出时停止由插件启动的挂件',
         save: '保存配置',
         saved: '已保存，插件正在重载。',
@@ -45,9 +47,10 @@ window.__ModuleLoader__.load({
         missing: 'Runtime not installed',
         version: 'Version',
         dataDir: 'Data folder',
-        start: 'Start widget',
+        start: 'Try to start',
         stop: 'Stop',
         openData: 'Open data folder',
+        shortcut: 'Create desktop shortcut',
         refresh: 'Refresh',
         busy: 'Working…',
         failed: 'Action failed',
@@ -60,8 +63,9 @@ window.__ModuleLoader__.load({
         dataDir: 'Data folder (leave empty for default)',
         runtimeVersion: 'Pin runtime version (empty follows latest)',
         downloadMirror: 'Download mirror (https, optional)',
-        autoStart: 'Start the widget when DSH starts',
+        autoStart: 'Try to start when DSH starts (may fail under the sandbox)',
         autoDownload: 'Download the runtime when missing',
+        createShortcut: 'Create a desktop shortcut (recommended)',
         stopWithDsh: 'Stop the widget started by this plugin when DSH quits',
         save: 'Save configuration',
         saved: 'Saved. The plugin is reloading.',
@@ -204,6 +208,11 @@ window.__ModuleLoader__.load({
             h('button', {
               style: styles.button,
               disabled: Boolean(busy),
+              onClick: () => act('shortcut', '/plugins/job-tracker/shortcut'),
+            }, busy === 'shortcut' ? t('busy') : t('shortcut')),
+            h('button', {
+              style: styles.button,
+              disabled: Boolean(busy),
               onClick: () => act('open', '/plugins/job-tracker/open-data'),
             }, t('openData')),
             h('button', { style: styles.button, disabled: Boolean(busy), onClick: refresh }, t('refresh')))),
@@ -230,7 +239,7 @@ window.__ModuleLoader__.load({
         setSaving(true)
         setMessage('')
         try {
-          await api('/plugins/job-tracker/config', 'POST', { config })
+          await api('/plugins/job-tracker/config/save', 'POST', { config })
           setMessage(t('saved'))
         } catch (cause) {
           setMessage(`${t('failed')}: ${String(cause.message || cause)}`)
@@ -270,6 +279,7 @@ window.__ModuleLoader__.load({
         textField('downloadMirror', t('downloadMirror')),
         toggle('autoStart', t('autoStart')),
         toggle('autoDownload', t('autoDownload')),
+        toggle('createShortcut', t('createShortcut')),
         toggle('stopWithDsh', t('stopWithDsh')),
         h('div', { style: styles.buttons },
           h('button', {

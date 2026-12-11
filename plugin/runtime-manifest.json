@@ -4,8 +4,8 @@
     "versions":  {
                      "3.0.0":  {
                                    "url":  "https://github.com/zihanchen111/dsh-job-tracker/releases/download/v3.0.0/JobTracker-3.0.0-win64.zip",
-                                   "sha256":  "2bcd0ebd1eac7360cb9c1bbf987247b848bfe8e05720fa4b82cca77e4bac2d16",
-                                   "size":  43782540
+                                   "sha256":  "a0a741fc1cf5059532b4550710ba7b315aaaf5f66cce833d699f23d93419f941",
+                                   "size":  43782915
                                }
                  }
 }

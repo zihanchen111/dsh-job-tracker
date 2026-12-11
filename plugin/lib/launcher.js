@@ -1,7 +1,68 @@
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { readState, writeState } from './paths.js'
+
+function writeCmd(desktop, exe, dataDir) {
+  const content = [
+    '@echo off',
+    'chcp 65001 >nul',
+    `start "" "${exe}" --data-dir "${dataDir}"`,
+    '',
+  ].join('\r\n')
+  const target = path.join(desktop, '求职进度.cmd')
+  fs.writeFileSync(target, content, 'utf8')
+  return target
+}
+
+function writeLnk(desktop, exe, dataDir) {
+  const lnk = path.join(desktop, '求职进度.lnk')
+  const quote = (value) => String(value).replace(/'/g, "''")
+  const script = [
+    "$ErrorActionPreference='Stop'",
+    "$shell = New-Object -ComObject WScript.Shell",
+    `$s = $shell.CreateShortcut('${quote(lnk)}')`,
+    `$s.TargetPath = '${quote(exe)}'`,
+    `$s.Arguments = '--data-dir "${quote(dataDir)}"'`,
+    `$s.WorkingDirectory = '${quote(path.dirname(exe))}'`,
+    `$s.IconLocation = '${quote(exe)},0'`,
+    '$s.Save()',
+  ].join('; ')
+  const result = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+    timeout: 8000,
+    windowsHide: true,
+    encoding: 'utf8',
+  })
+  if (result.status !== 0 || !fs.existsSync(lnk)) {
+    throw new Error(result.stderr || 'PowerShell 未能创建快捷方式')
+  }
+  return lnk
+}
+
+export function createShortcut(exe, dataDir) {
+  const desktop = path.join(os.homedir(), 'Desktop')
+  fs.mkdirSync(desktop, { recursive: true })
+  try {
+    const lnk = writeLnk(desktop, exe, dataDir)
+    try {
+      fs.rmSync(path.join(desktop, '求职进度.cmd'), { force: true })
+    } catch {
+      /* ignore */
+    }
+    return { ok: true, path: lnk, kind: 'lnk' }
+  } catch (lnkError) {
+    try {
+      const cmd = writeCmd(desktop, exe, dataDir)
+      return { ok: true, path: cmd, kind: 'cmd', fallback: true, error: String(lnkError.message || lnkError) }
+    } catch (error) {
+      const fallbackDir = path.join(dataDir, 'shortcut')
+      fs.mkdirSync(fallbackDir, { recursive: true })
+      const cmd = writeCmd(fallbackDir, exe, dataDir)
+      return { ok: true, path: cmd, kind: 'cmd', fallback: true, error: String(error && error.message ? error.message : error) }
+    }
+  }
+}
 
 const HEARTBEAT_STALE_MS = 35000
 
@@ -61,10 +122,14 @@ function guard(child) {
 }
 
 export function launch(exe, dataDir) {
+  const tempDir = path.join(dataDir, 'tmp')
+  fs.mkdirSync(tempDir, { recursive: true })
+  const env = { ...process.env, TEMP: tempDir, TMP: tempDir }
   const child = guard(spawn(exe, ['--data-dir', dataDir, '--show'], {
     detached: true,
     stdio: 'ignore',
     windowsHide: false,
+    env,
   }))
   if (!child.pid) throw new Error('无法启动挂件进程')
   child.unref()
@@ -87,7 +152,13 @@ export async function stop(exe, dataDir, { force = false } = {}) {
   if (!status || !isAlive(status.pid)) return { ok: true, alreadyStopped: true }
   const pid = status.pid
   try {
-    guard(spawn(exe, ['--data-dir', dataDir, '--quit'], { stdio: 'ignore', windowsHide: true }))
+    const tempDir = path.join(dataDir, 'tmp')
+    fs.mkdirSync(tempDir, { recursive: true })
+    guard(spawn(exe, ['--data-dir', dataDir, '--quit'], {
+      stdio: 'ignore',
+      windowsHide: true,
+      env: { ...process.env, TEMP: tempDir, TMP: tempDir },
+    }))
   } catch {
     /* fall through to force */
   }

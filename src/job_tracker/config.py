@@ -68,9 +68,13 @@ def data_dir_candidates() -> List[Path]:
     if roaming:
         candidates.append(Path(roaming) / APP_ID)
     candidates.append(Path.home() / "Documents" / APP_ID)
-    if getattr(sys, "frozen", False):
-        candidates.append(Path(sys.executable).resolve().parent / "data")
-    candidates.append(Path(tempfile.gettempdir()) / APP_ID)
+    # 不再把数据放进运行组件目录：升级/替换 runtime 会丢数据。
+    try:
+        candidates.append(Path(tempfile.gettempdir()) / APP_ID)
+    except OSError:
+        # TEMP/TMP 指向不存在或不可写的目录时，tempfile 会直接抛错；
+        # 这是最后兜底候选，不应让整个启动失败。
+        pass
     return candidates
 
 

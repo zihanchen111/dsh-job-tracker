@@ -5,7 +5,7 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 
 import { resolveDataDir, runtimeRoot } from './lib/paths.js'
 import { ensureRuntime, installedExe, probeRuntime } from './lib/installer.js'
-import { launch, stop, queryStatus, openDataDir, readRuntimeStatus } from './lib/launcher.js'
+import { launch, stop, queryStatus, openDataDir, readRuntimeStatus, createShortcut } from './lib/launcher.js'
 import { originAllowed } from './lib/http.js'
 
 export const name = 'dsh-job-tracker'
@@ -13,9 +13,10 @@ export const name = 'dsh-job-tracker'
 export const Config = Schema.object({
   runtimePath: Schema.string().default(''),
   dataDir: Schema.string().default(''),
-  autoStart: Schema.boolean().default(true),
+  autoStart: Schema.boolean().default(false),
   stopWithDsh: Schema.boolean().default(false),
   autoDownload: Schema.boolean().default(true),
+  createShortcut: Schema.boolean().default(true),
   runtimeVersion: Schema.string().default(''),
   downloadMirror: Schema.string().default(''),
   logLevel: Schema.union(['error', 'warn', 'info', 'debug']).default('info'),
@@ -85,16 +86,37 @@ function createController(config, log) {
     return result
   }
 
+  const shortcut = async () => {
+    const current = await resolveRuntime()
+    return createShortcut(current.exe, dataDir)
+  }
+
   const start = async () => {
     if (starting) return starting
     starting = (async () => {
       try {
         const current = await resolveRuntime()
+        if (config.createShortcut) {
+          try {
+            createShortcut(current.exe, dataDir)
+          } catch (error) {
+            log.warn(`创建桌面快捷方式失败：${error && error.message ? error.message : error}`)
+          }
+        }
         const running = queryStatus(dataDir, current)
         if (running.running) return { ok: true, alreadyRunning: true, pid: running.pid, ...running }
         const launched = launch(current.exe, dataDir)
-        await new Promise((resolve) => setTimeout(resolve, 1200))
-        return { ok: true, pid: launched.pid, ...queryStatus(dataDir, current) }
+        await new Promise((resolve) => setTimeout(resolve, 1800))
+        const after = queryStatus(dataDir, current)
+        if (!after.running) {
+          return {
+            ok: false,
+            error: '挂件未能启动：DSH 沙箱可能禁止它写入用户目录。请双击桌面「求职进度.cmd」启动。',
+            pid: launched.pid,
+            ...after,
+          }
+        }
+        return { ok: true, pid: launched.pid, ...after }
       } finally {
         starting = null
       }
@@ -111,12 +133,23 @@ function createController(config, log) {
     }
   }
 
-  return { dataDir, start, stop: stopApp, status, resolveRuntime, runtimeRoot: runtimeRoot(dataDir) }
+  return { dataDir, start, stop: stopApp, status, shortcut, resolveRuntime, runtimeRoot: runtimeRoot(dataDir) }
 }
 
 export function apply(ctx, config) {
   const log = createLogger(config)
   const controller = createController(config, log)
+
+  if (config.createShortcut) {
+    const probe = probeRuntime({ packageDir, config, dataDir: controller.dataDir })
+    if (probe.exe) {
+      try {
+        createShortcut(probe.exe, controller.dataDir)
+      } catch (error) {
+        log.warn(`创建桌面快捷方式失败：${error && error.message ? error.message : error}`)
+      }
+    }
+  }
 
   try {
     ctx.effect(() => {
@@ -181,10 +214,17 @@ export function apply(ctx, config) {
           sendJson(res, 500, { ok: false, error: String(error) })
         }
       }],
+      ['/plugins/job-tracker/shortcut', 'POST', async (_req, res) => {
+        try {
+          sendJson(res, 200, { ok: true, ...(await controller.shortcut()) })
+        } catch (error) {
+          sendJson(res, 500, { ok: false, error: String(error && error.message ? error.message : error) })
+        }
+      }],
       ['/plugins/job-tracker/config', 'GET', async (_req, res) => {
         sendJson(res, 200, { ok: true, config: publicConfig(config) })
       }],
-      ['/plugins/job-tracker/config', 'POST', async (req, res) => {
+      ['/plugins/job-tracker/config/save', 'POST', async (req, res) => {
         try {
           const editor = hostCtx.get('configEditor') || ctx.get('configEditor')
           const entry = (ctx.fiber && ctx.fiber.entry) || (hostCtx.fiber && hostCtx.fiber.entry)
